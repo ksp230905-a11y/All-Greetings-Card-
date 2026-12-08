@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Greeting Card Maker</title>
+<meta name="description" content="Make a personalised animated greeting card for Christmas, New Year, Birthday, Diwali or Valentine and share it with a link.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#15131f;color:#fff;min-height:100vh}
+#maker{max-width:480px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
+h2{margin:0 0 4px;font-size:26px}
+.sub{margin:0 0 18px;opacity:.7;font-size:14px}
+label{display:block;margin:16px 0 6px;font-size:14px;opacity:.85}
+input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #3a3550;background:#211e30;color:#fff;font-size:16px;font-family:inherit}
+textarea{min-height:84px;resize:vertical}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.sty{border:2px solid transparent;border-radius:14px;padding:0;background:none;color:#fff;cursor:pointer;text-align:center;font-size:12px}
+.sty .sw{height:62px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 0 14px var(--g)}
+.sty span{display:block;padding:6px 2px}
+.sty.on{border-color:#fff}
+.emojis{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.emojis button{font-size:24px;width:46px;height:46px;border-radius:12px;border:2px solid transparent;background:#211e30;cursor:pointer}
+.emojis button.on{border-color:#fff}
+.btn{width:100%;margin-top:22px;padding:14px;border:0;border-radius:14px;font-size:17px;font-weight:bold;background:#ffd36b;color:#2a1a00;cursor:pointer}
+.btn.alt{background:#2c2840;color:#fff;margin-top:10px;font-weight:normal}
+.btn:disabled{opacity:.6}
+#msg{margin-top:12px;font-size:14px;color:#ffb4b4;min-height:18px}
+#result{margin-top:20px;padding:16px;border-radius:16px;background:#211e30}
+#result input{margin-bottom:10px}
+.note{font-size:12px;opacity:.7;margin-top:6px}
+.foot{text-align:center;opacity:.6;margin-top:28px;font-size:13px}
+/* card view */
+#view{position:fixed;inset:0;overflow:auto;background:var(--bg);color:#fff;z-index:5;display:flex;padding:20px 16px}
+#view[hidden],#maker[hidden],#result[hidden]{display:none}
+.card{margin:auto;position:relative;z-index:2;background:rgba(255,255,255,.12);padding:40px 30px;border-radius:24px;max-width:420px;width:100%;text-align:center;box-shadow:0 0 40px var(--glow)}
+.card h1{font-size:36px;margin:10px 0;color:var(--h)}
+.card p{font-size:17px;line-height:1.5;margin:12px 0}
+.emoji{font-size:60px}
+.tag{font-size:14px;letter-spacing:3px}
+.photo{width:130px;height:130px;border-radius:50%;object-fit:cover;border:3px solid var(--h);margin:14px auto 0;display:block}
+.gifts{margin-top:18px}
+.gifts a{display:block;margin-top:8px;padding:11px;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none;font-size:15px}
+.cta{display:inline-block;margin-top:16px;padding:10px 18px;border-radius:20px;background:rgba(255,255,255,.2);color:#fff;text-decoration:none;font-size:14px;border:0;cursor:pointer;font-family:inherit}
+.small{font-size:12px;opacity:.7}
+.fx{position:fixed;top:-10px;animation:fall linear infinite;opacity:.9;pointer-events:none;z-index:1}
+@keyframes fall{to{transform:translateY(110vh)}}
+@media (prefers-reduced-motion:reduce){.fx{animation:none;top:20vh}}
+</style>
+</head>
+<body>
+
+<div id="maker">
+  <h2>💌 Greeting Card Maker</h2>
+  <p class="sub">Create a personalised card and share it with a link.</p>
+
+  <label for="occ">Occasion</label>
+  <select id="occ"></select>
+
+  <label>Card style</label>
+  <div class="styles" id="styles"></div>
+
+  <div class="row">
+    <div><label for="to">Receiver's name</label><input id="to" maxlength="30" placeholder="Mom"></div>
+    <div><label for="from">Sender's name</label><input id="from" maxlength="30" placeholder="Aarav"></div>
+  </div>
+
+  <label for="wish">Wish</label>
+  <textarea id="wish" maxlength="160"></textarea>
+
+  <label>Emoji</label>
+  <div class="emojis" id="emojis"></div>
+  <input id="emojiBox" placeholder="Or type your own emoji" maxlength="8">
+
+  <label for="photo">Photo (optional)</label>
+  <input id="photo" type="file" accept="image/*">
+  <div class="note" id="photoNote"></div>
+
+  <button class="btn" id="create">Create Card ✨</button>
+  <div id="msg"></div>
+
+  <div id="result" hidden>
+    <label for="link" style="margin-top:0">Shareable link</label>
+    <input id="link" readonly>
+    <div class="row">
+      <div><button class="btn alt" id="copy" style="margin-top:0">Copy Link</button></div>
+      <div><button class="btn alt" id="wa" style="margin-top:0">Share on WhatsApp</button></div>
+    </div>
+    <button class="btn alt" id="preview">Preview card</button>
+  </div>
+  <div class="foot">Made with ❤️</div>
+</div>
+
+<div id="view" hidden></div>
+
+<script>
+/* ====== SETTINGS (edit these) ====== */
+const CONFIG = {
+  // Photo in the shared link needs a free Cloudinary account.
+  // Cloudinary > Settings > Upload > add an UNSIGNED upload preset. Then fill both values.
+  cloudName: "",
+  uploadPreset: "",
+  // Affiliate links shown on the card the receiver opens. Example:
+  // gifts: [{label:"🎂 Order a cake", url:"https://your-affiliate-link"}]
+  gifts: []
+};
+
+/* ====== DATA ====== */
+const OCC = {
+  christmas: {name:"Christmas",     tag:"MERRY CHRISTMAS",       greet:"Merry Christmas",       fx:"❄",  em:"🎄"},
+  newyear:   {name:"New Year",      tag:"HAPPY NEW YEAR",        greet:"Happy New Year",        fx:"🎆", em:"🎆"},
+  birthday:  {name:"Birthday",      tag:"HAPPY BIRTHDAY",        greet:"Happy Birthday",        fx:"🎈", em:"🎂"},
+  diwali:    {name:"Diwali",        tag:"HAPPY DIWALI",          greet:"Happy Diwali",          fx:"🪔", em:"🪔"},
+  valentine: {name:"Valentine",     tag:"HAPPY VALENTINE'S DAY", greet:"Happy Valentine's Day", fx:"💖", em:"💘"}
+};
+const THEMES = [
+  {id:1, name:"Red Gold · Family",   bg:"#7a0e0e", glow:"#FFD700", h:"#FFD700", e:"🎅", wish:"Wishing you joy, love and endless happiness. You are the best!"},
+  {id:2, name:"Navy Snow · Friends", bg:"#0a1931", glow:"#FFD700", h:"#FFD700", e:"❄️", wish:"Wishing you joy, love and endless happiness this season!"},
+  {id:3, name:"Cute · Couple",       bg:"#ff5e8a", glow:"#ffffff", h:"#ffffff", e:"💖", wish:"You make every day feel special. Love you so much!"},
+  {id:4, name:"Luxury Gold · Business", bg:"#111111", glow:"#D4AF37", h:"#D4AF37", e:"✨", wish:"Wishing you and your family a prosperous and joyful time."},
+  {id:5, name:"Funny · Bestie",      bg:"#0f5132", glow:"#FFD700", h:"#FFD700", e:"😂", wish:"Thanks for being the best idiot I know. Love you, loser!"}
+];
+const EMOJIS = ["🎅","🎄","🎂","🪔","💖","🎆","🎈","😂","🎁","🥳","❤️","✨","🌹","🎉"];
+
+/* ====== HELPERS ====== */
+const $ = id => document.getElementById(id);
+const BASE = location.origin + location.pathname;
+let state = {d:1, e:""}, photoFile = null, lastQ = null, wishTouched = false;
+
+function setPhotoNote(){
+  $("photoNote").textContent = CONFIG.cloudName
+    ? "Photo will be uploaded and added to your card link."
+    : "Photo shows in your preview only. To put it in the shared link, add Cloudinary details in CONFIG.";
+}
+
+/* ====== MAKER ====== */
+function buildMaker(){
+  $("occ").innerHTML = Object.keys(OCC).map(k=>`<option value="${k}">${OCC[k].name}</option>`).join("");
+  $("styles").innerHTML = THEMES.map(t=>
+    `<button type="button" class="sty${t.id===state.d?" on":""}" data-id="${t.id}">
+       <div class="sw" style="background:${t.bg};--g:${t.glow}">${t.e}</div><span>${t.name}</span></button>`).join("");
+  $("emojis").innerHTML = EMOJIS.map(e=>`<button type="button" data-e="${e}">${e}</button>`).join("");
+  $("wish").value = THEMES[0].wish;
+  setPhotoNote();
+}
+$("styles").addEventListener("click", ev=>{
+  const b = ev.target.closest(".sty"); if(!b) return;
+  state.d = +b.dataset.id;
+  document.querySelectorAll(".sty").forEach(x=>x.classList.toggle("on", x===b));
+  if(!wishTouched) $("wish").value = THEMES.find(t=>t.id===state.d).wish;
+});
+$("wish").addEventListener("input", ()=>{ wishTouched = true; });
+$("emojis").addEventListener("click", ev=>{
+  const b = ev.target.closest("button"); if(!b) return;
+  state.e = (state.e === b.dataset.e) ? "" : b.dataset.e;
+  $("emojiBox").value = "";
+  document.querySelectorAll("#emojis button").forEach(x=>x.classList.toggle("on", x.dataset.e===state.e));
+});
+$("emojiBox").addEventListener("input", ()=>{
+  state.e = Array.from($("emojiBox").value.trim()).slice(0,3).join("");
+  document.querySelectorAll("#emojis button").forEach(x=>x.classList.remove("on"));
+});
+$("photo").addEventListener("change", ()=>{
+  const f = $("photo").files[0];
+  if(f && f.size > 8*1024*1024){ $("msg").textContent = "Photo is too big. Choose one under 8 MB."; $("photo").value = ""; photoFile = null; return; }
+  $("msg").textContent = ""; photoFile = f || null;
+});
+
+async function uploadPhoto(file){
+  const fd = new FormData();
+  fd.append("file", file); fd.append("upload_preset", CONFIG.uploadPreset);
+  const r = await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.cloudName}/image/upload`, {method:"POST", body:fd});
+  if(!r.ok) throw new Error("upload failed");
+  return (await r.json()).secure_url;
+}
+
+$("create").addEventListener("click", async ()=>{
+  const to = $("to").value.trim(), from = $("from").value.trim();
+  if(!to || !from){ $("msg").textContent = "Enter both the receiver's and sender's name."; return; }
+  const q = {o:$("occ").value, d:state.d, to, from, w:$("wish").value.trim()};
+  if(state.e) q.e = state.e;
+  $("msg").textContent = "";
+  if(photoFile && CONFIG.cloudName && CONFIG.uploadPreset){
+    $("create").disabled = true; $("create").textContent = "Uploading photo…";
+    try{ q.p = await uploadPhoto(photoFile); }
+    catch(e){ $("msg").textContent = "Photo upload failed, so the link has no photo. Check your Cloudinary details."; }
+    $("create").disabled = false; $("create").textContent = "Create Card ✨";
+  }
+  lastQ = q;
+  $("link").value = BASE + "?" + new URLSearchParams(q).toString();
+  $("result").hidden = false;
+  $("result").scrollIntoView({behavior:"smooth", block:"nearest"});
+});
+$("copy").addEventListener("click", async ()=>{
+  try{ await navigator.clipboard.writeText($("link").value); $("copy").textContent = "Copied ✓"; }
+  catch(e){ $("link").select(); $("copy").textContent = "Select & copy"; }
+  setTimeout(()=>$("copy").textContent = "Copy Link", 1800);
+});
+$("wa").addEventListener("click", ()=>{
+  const t = `${lastQ.from} sent you a greeting card 💌 ${$("link").value}`;
+  window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener");
+});
+$("preview").addEventListener("click", ()=>{
+  const local = (photoFile && !lastQ.p) ? URL.createObjectURL(photoFile) : "";
+  showCard(lastQ, {preview:true, photoSrc: local});
+});
+
+/* ====== CARD VIEW ====== */
+function showCard(q, opt){
+  opt = opt || {};
+  const T = THEMES.find(t=>t.id==q.d) || THEMES[0];
+  const O = OCC[q.o] || OCC.christmas;
+  const v = $("view");
+  v.style.setProperty("--bg", T.bg); v.style.setProperty("--glow", T.glow); v.style.setProperty("--h", T.h);
+  v.textContent = "";
+
+  const card = document.createElement("div"); card.className = "card";
+  const add = (tag, cls, text) => { const el = document.createElement(tag); if(cls) el.className = cls; if(text!==undefined) el.textContent = text; card.appendChild(el); return el; };
+
+  const emoji = q.e || (T.e + O.em);
+  add("div", "emoji", emoji);
+  add("div", "tag", "✨ " + O.tag + " ✨");
+  const h1 = add("h1");
+  h1.append(O.greet + ",", document.createElement("br"), (q.to || "Friend") + "!");
+
+  const src = opt.photoSrc || q.p || "";
+  if(/^(https:\/\/|blob:)/.test(src)){
+    const img = document.createElement("img"); img.className = "photo"; img.alt = ""; img.src = src; card.appendChild(img);
+  }
+  add("p", "", q.w || T.wish);
+  const from = add("p"); const b = document.createElement("b"); b.textContent = "With Love - " + (q.from || ""); from.appendChild(b);
+
+  if(!opt.preview && CONFIG.gifts.length){
+    const g = add("div", "gifts"); add("div", "small", "Send a gift 🎁").style.marginBottom = "4px";
+    CONFIG.gifts.forEach(x=>{ const a = document.createElement("a"); a.href = x.url; a.target = "_blank"; a.rel = "sponsored noopener"; a.textContent = x.label; g.appendChild(a); });
+  }
+  add("p", "small", "Made with ❤️");
+
+  if(opt.preview){
+    const back = add("button", "cta", "← Back"); back.onclick = ()=>{ v.hidden = true; $("maker").hidden = false; v.textContent = ""; };
+  } else {
+    const a = add("a", "cta", "Make your own card ✨"); a.href = BASE;
+  }
+  v.appendChild(card);
+
+  const fx = q.e || O.fx;
+  for(let i=0;i<40;i++){
+    const s = document.createElement("div"); s.className = "fx"; s.textContent = fx;
+    s.style.left = Math.random()*100 + "vw"; s.style.fontSize = (12+Math.random()*20) + "px";
+    s.style.animationDuration = (4+Math.random()*6) + "s"; s.style.animationDelay = (Math.random()*5) + "s";
+    v.appendChild(s);
+  }
+  v.hidden = false; $("maker").hidden = true; v.scrollTop = 0;
+  document.title = O.greet + " " + (q.to || "");
+}
+
+/* ====== START ====== */
+buildMaker();
+const params = Object.fromEntries(new URLSearchParams(location.search));
+if(params.to || params.from) showCard(params);
+</script>
+</body>
+</html>
