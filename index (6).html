@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stationery Shop</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1d2433;--mu:#667085;--pr:#4f46e5;--pt:#fff;--bd:#e4e7ee;--bad:#dc2626;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12141b;--card:#1c1f2a;--tx:#eef0f6;--mu:#9aa3b5;--pr:#818cf8;--pt:#12141b;--bd:#2b3040;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--pr);color:var(--pt);padding:16px;text-align:center}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;font-size:13px;opacity:.9}
+#lg{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff}
+nav{display:flex;gap:8px;padding:10px 12px;position:sticky;top:0;background:var(--bg);z-index:5}nav button{flex:1}
+main{max-width:980px;margin:auto;padding:0 12px 80px}
+button,input,select{font:inherit;color:var(--tx)}
+button{border:1px solid var(--bd);background:var(--card);padding:9px 12px;border-radius:10px;cursor:pointer}
+button.p{background:var(--pr);color:var(--pt);border-color:var(--pr);font-weight:600}button.on{background:var(--pr);color:var(--pt)}button.d{color:var(--bad)}
+input,select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:10px;background:var(--card);margin:4px 0 10px}
+.tools input{margin:0 0 10px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}.cats button{white-space:nowrap;padding:6px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card,.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px}
+.card{display:flex;flex-direction:column;gap:6px}.box{padding:14px;margin-bottom:12px}
+.img{height:100px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:52px;overflow:hidden}.img img{width:100%;height:100%;object-fit:cover}
+.pr{color:var(--pr);font-weight:700}
+.row{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.q{display:flex;align-items:center;gap:6px}.q button{padding:2px 10px}
+.mu{color:var(--mu);font-size:13px}.hide{display:none}.oos{opacity:.5}
+.fab{position:fixed;right:14px;bottom:14px;padding:12px 18px;border-radius:30px;box-shadow:0 4px 14px #0004}
+h3{margin:0 0 10px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:20px;z-index:20;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<header><img id="lg" class="hide" alt=""><h1 id="sn">Loading...</h1><p id="sa"></p><p id="sp"></p></header>
+<nav><button id="tc" class="on" data-a="tab" data-i="c">🛍️ Shop</button><button id="to" data-a="tab" data-i="o">🔑 Owner</button></nav>
+<main>
+<section id="cust">
+ <div class="tools"><input id="q" placeholder="Search products..."></div>
+ <div class="cats" id="cats"></div>
+ <div class="grid" id="grid"></div>
+ <div id="done" class="box hide"><h3>✅ Order placed!</h3><p>The shop owner has received your order and will contact you on your phone number soon.</p><button data-a="okd">OK</button></div>
+ <div id="cartbox" class="box hide" style="margin-top:14px">
+  <h3>🛒 Your Cart</h3><div id="cartl"></div>
+  <div class="row"><b>Total</b><b class="pr" id="tot"></b></div>
+  <h3 style="margin-top:14px">Delivery details</h3>
+  <input id="cn" placeholder="Your name" autocomplete="name"><input id="cp" type="tel" placeholder="Phone number" autocomplete="tel"><input id="ca" placeholder="Full address" autocomplete="street-address">
+  <select id="cm"><option>Cash on Delivery</option><option>UPI (pay now)</option><option>Card (pay on delivery)</option><option>Pickup from shop</option></select><div id="upib" class="mu hide" style="margin-bottom:10px"></div>
+  <button class="p" style="width:100%" data-a="order">✅ Place Order</button>
+ </div>
+</section>
+<section id="own" class="hide">
+ <div id="auth" class="box"><h3>Owner login</h3><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (8+ chars, letter + number)">
+  <button class="p" data-a="login">Login</button> <button data-a="signup">Create account</button> <button data-a="forgot">Forgot password?</button>
+  <p class="mu">New owner: Create account with the email your provider registered, then open the verification link sent to that email.</p></div>
+ <div id="ver" class="box hide"><h3>📧 Verify your email</h3><p class="mu">Link sent to <b id="vem"></b>. Open it, then tap the button.</p><button class="p" data-a="chk">I verified</button> <button data-a="resend">Resend email</button> <button data-a="out">Logout</button></div>
+ <div id="no" class="box hide"><p>This account is not the owner of this shop.</p><button data-a="out">Logout</button></div>
+ <div id="rs" class="hide">
+  <div class="box"><h3>🏷️ Reseller: create new shop</h3>
+   <input id="r1" placeholder="Shop id for link (e.g. sharma-stationery)"><input id="r2" placeholder="Shop name"><input id="r3" type="email" placeholder="Owner email"><input id="r4" placeholder="Address"><input id="r5" placeholder="Phone"><input id="r6" placeholder="WhatsApp number with country code">
+   <label><input type="checkbox" id="r7" checked style="width:auto"> Add starter products</label><br><br><button class="p" data-a="mk">Create shop</button></div>
+  <div class="box"><h3>🏬 All shops</h3><div id="shl"></div></div>
+ </div>
+ <div id="panel" class="hide">
+  <div class="box"><h3 id="ph">➕ Add new product</h3><input id="pn" placeholder="Product name"><input id="pp" type="number" min="0" placeholder="Price (₹)"><input id="pc" placeholder="Category (e.g. Pens)">
+   <label class="mu">Photo (optional)</label><input id="pf" type="file" accept="image/*"><input id="pe" placeholder="Or emoji if no photo (e.g. ✏️)">
+   <button class="p" id="pb" data-a="save">Add product</button> <button id="pcn" class="hide" data-a="cancel">Cancel</button></div>
+  <div class="box"><h3>📬 New orders (<span id="oc">0</span>)</h3><p class="mu">Keep this page open to hear a beep when a new order arrives.</p><div id="ol"></div></div>
+  <div class="box"><h3>📦 Products (<span id="cnt"></span>)</h3><div id="plist"></div></div>
+  <div class="box"><h3>⚙️ Shop settings</h3><label class="mu">Shop name</label><input id="s1"><label class="mu">Address</label><input id="s2"><label class="mu">Phone</label><input id="s3" type="tel"><label class="mu">WhatsApp for orders (with country code)</label><input id="s4" type="tel"><label class="mu">Payment: your UPI ID (e.g. shopname@upi)</label><input id="s6" placeholder="shopname@upi"><label class="mu">Optional auto WhatsApp alert: CallMeBot API key</label><input id="s7" placeholder="CallMeBot key (optional)">
+   <label class="mu">Shop logo</label><input id="sl" type="file" accept="image/*"><button data-a="rml">Remove logo</button><br><br><button class="p" data-a="sets">Save settings</button></div>
+  <button data-a="out">Logout</button>
+ </div>
+</section>
+</main>
+<div id="toast" class="hide"></div>
+<button class="p fab hide" id="fab" data-a="gocart"></button>
+<script type="module">
+/* ===== PASTE YOUR FIREBASE CONFIG + YOUR EMAIL (see SETUP.txt) ===== */
+const FB={apiKey:"AIzaSyDZPrCtseLLmhgMWDOBfGjmB9Yam3caQGE",authDomain:"stationary-shop-e5dcb.firebaseapp.com",projectId:"stationary-shop-e5dcb",appId:"1:836956575933:web:14416ccd51bea3d26e7fd4"};
+const ADMIN="kenishpatel2309@gmail.com"; /* reseller (you). Same email must be in Firestore rules */
+/* =================================================================== */
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,collection,onSnapshot,addDoc,query,orderBy,limit,setDoc,deleteDoc,updateDoc,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const DP=[["Ball Pen (Blue)",10,"Pens","🖊️"],["Gel Pen",20,"Pens","🖋️"],["Pencil (Pack of 10)",50,"Pens","✏️"],["Marker Pen",35,"Pens","🖍️"],["Highlighter",30,"Pens","🟨"],["Notebook 200 pages",60,"Paper","📓"],["Spiral Diary",90,"Paper","📔"],["A4 Paper (500 sheets)",320,"Paper","📄"],["Sticky Notes",40,"Paper","🗒️"],["Drawing Book",45,"Paper","🎨"],["Chart Paper",12,"Paper","🗂️"],["Eraser",5,"Tools","🧽"],["Sharpener",8,"Tools","✂️"],["Geometry Box",120,"Tools","📐"],["Ruler 30cm",15,"Tools","📏"],["Scissors",40,"Tools","✂️"],["Fevicol Glue",25,"Tools","🧴"],["Stapler",85,"Tools","📎"],["Cello Tape",20,"Tools","🎞️"],["Calculator",250,"Tools","🧮"],["Color Pencils (24)",150,"Art","🌈"],["Water Colors",110,"Art","🖌️"],["School Bag",650,"Bags","🎒"],["Lunch Box",180,"Bags","🍱"],["File Folder",30,"Office","📁"],["Paper Clips (Box)",25,"Office","🧷"],["Envelopes (10)",30,"Office","✉️"],["Whiteboard Marker",30,"Office","🖊️"]];
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const SID=(new URLSearchParams(location.search).get("shop")||"").toLowerCase().replace(/[^a-z0-9-]/g,"");
+let shop=null,P=[],cart={},cat="All",user=null,pend="",eid=null,filled=false,watching=false,db,auth,ow=false,ou=null,seen=null,O=[];
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.remove("hide");clearTimeout(window.tt);window.tt=setTimeout(()=>e.classList.add("hide"),3500)};
+const er=e=>toast(e.code==="permission-denied"?"Not allowed for this account.":String(e.code||e.message).replace("auth/","").replace(/-/g," "));
+const pwOk=p=>p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);
+const rsz=(f,m)=>new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8))};im.src=r.result};r.readAsDataURL(f)});
+const count=()=>Object.values(cart).reduce((a,b)=>a+b,0),items=()=>P.filter(p=>cart[p.id]),total=()=>items().reduce((s,p)=>s+p.p*cart[p.id],0);
+const isAdm=()=>user&&user.emailVerified&&user.email.toLowerCase()==ADMIN.toLowerCase();
+const isOwn=()=>user&&user.emailVerified&&shop&&user.email.toLowerCase()==(shop.ownerEmail||"").toLowerCase();
+function upiShow(){const b=$("upib"),u=shop&&shop.upi;if($("cm").value.indexOf("UPI")!=0||!u){b.classList.add("hide");return}
+ b.classList.remove("hide");const l="upi://pay?pa="+encodeURIComponent(u)+"&pn="+encodeURIComponent(shop.name)+"&am="+total()+"&cu=INR";
+ b.innerHTML=`Pay <b>₹${total()}</b> to UPI ID: <b>${esc(u)}</b><br><a href="${l}"><button class="p" style="margin-top:6px">📲 Pay with UPI app</button></a><br>After paying, place the order and send the payment screenshot on WhatsApp.`}
+const pr=id=>doc(db,"shops",SID,"products",id);
+function head(){const s=shop;if(s&&s.logo){$("lg").src=s.logo;$("lg").classList.remove("hide")}else $("lg").classList.add("hide");
+ $("sn").textContent=s?(s.logo?"":"🏪 ")+s.name:(SID?"Shop not found":"Shop Platform");$("sa").textContent=s&&s.address?"📍 "+s.address:"";$("sp").textContent=s&&s.phone?"📞 "+s.phone:"";if(s)document.title=s.name}
+function cats(){const cs=["All",...new Set(P.map(p=>p.c))];$("cats").innerHTML=cs.map(c=>`<button class="${c==cat?"on":""}" data-a="cat" data-i="${esc(c)}">${esc(c)}</button>`).join("")}
+const pic=p=>p.img?`<img src="${p.img}" alt="">`:esc(p.e||"📦");
+function draw(){const q=$("q").value.toLowerCase(),l=P.filter(p=>(cat=="All"||p.c==cat)&&p.n.toLowerCase().includes(q));
+ $("grid").innerHTML=!shop?'<p class="mu">No shop selected. Open your shop link, like ?shop=yourshop</p>':l.length?l.map(p=>`<div class="card"><div class="img">${pic(p)}</div><b>${esc(p.n)}</b><span class="pr">₹${p.p}</span>${p.o?'<button disabled>Out of stock</button>':`<button class="p" data-a="add" data-i="${p.id}">Add to cart</button>`}</div>`).join(""):'<p class="mu">No products yet.</p>';
+ cats();plist();drawCart()}
+function drawCart(){const l=items();$("cartbox").classList.toggle("hide",!l.length);
+ $("cartl").innerHTML=l.map(p=>`<div class="row"><span>${esc(p.n)}<br><span class="mu">₹${p.p} each</span></span><span class="q"><button data-a="chg" data-i="${p.id}" data-d="-1">−</button>${cart[p.id]}<button data-a="chg" data-i="${p.id}" data-d="1">+</button></span><b>₹${p.p*cart[p.id]}</b></div>`).join("");
+ $("tot").textContent="₹"+total();upiShow();fab()}
+function fab(){$("fab").textContent="🛒 "+count()+" items · ₹"+total();$("fab").classList.toggle("hide",!count()||$("cust").classList.contains("hide"))}
+function plist(){$("cnt").textContent=P.length;$("plist").innerHTML=P.map(p=>`<div class="row"><span class="${p.o?"oos":""}">${esc(p.e||"")} ${esc(p.n)} · ₹${p.p} <span class="mu">${esc(p.c)}${p.o?" · out of stock":""}</span></span><span><button data-a="edit" data-i="${p.id}">Edit</button> <button data-a="stk" data-i="${p.id}">${p.o?"In stock":"Out"}</button> <button class="d" data-a="del" data-i="${p.id}">${pend==p.id?"Sure?":"Delete"}</button></span></div>`).join("")}
+function view(){const v=user&&user.emailVerified,adm=isAdm(),own=isOwn();
+ $("auth").classList.toggle("hide",!!user);$("ver").classList.toggle("hide",!user||!!v);if(user&&!v)$("vem").textContent=user.email;
+ $("no").classList.toggle("hide",!(v&&!adm&&!own));$("rs").classList.toggle("hide",!adm);
+ const pn=own||(adm&&shop);$("panel").classList.toggle("hide",!pn);
+ if(pn&&!filled){filled=true;$("s1").value=shop.name||"";$("s2").value=shop.address||"";$("s3").value=shop.phone||"";$("s4").value=shop.wa||"";$("s6").value=shop.upi||"";$("s7").value=shop.cb||""}
+ if(pn&&!ow){ow=true;ou=onSnapshot(query(collection(db,"shops",SID,"orders"),orderBy("t","desc"),limit(50)),sn=>{const l=sn.docs.map(d=>({id:d.id,...d.data()}));
+  if(seen!==null&&l.some(x=>!seen.has(x.id)&&x.status=="new")){beep();toast("🔔 New order received!")}
+  seen=new Set(l.map(x=>x.id));O=l;orders()},e=>er(e))}
+ if(adm&&!watching){watching=true;onSnapshot(collection(db,"shops"),s=>{$("shl").innerHTML=s.docs.map(d=>{const x=d.data(),l=location.origin+location.pathname+"?shop="+d.id;return`<div class="row"><span><b>${esc(x.name)}</b><br><span class="mu">${esc(d.id)} · ${esc(x.ownerEmail)}</span></span><span><a href="?shop=${esc(d.id)}"><button>Open</button></a> <button data-a="copy" data-i="${esc(l)}">Copy link</button> <button class="d" data-a="dsh" data-i="${esc(d.id)}">${pend==d.id?"Sure?":"Delete"}</button></span></div>`}).join("")||'<p class="mu">No shops yet.</p>'})}}
+function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(()=>{o.stop();c.close()},500)}catch(e){}}
+function orders(){$("oc").textContent=O.filter(x=>x.status=="new").length;
+ $("ol").innerHTML=O.length?O.map(x=>{const d=String(x.phone).replace(/\D/g,""),w=d.length==10?"91"+d:d;return`<div class="row" style="align-items:flex-start"><span><b>${esc(x.name)}</b> · ${new Date(x.t).toLocaleString()}<br>${x.items.map(i=>esc(i.n)+" x "+i.q).join(", ")}<br><b>₹${x.total}</b> · ${esc(x.pay)}<br>📍 ${esc(x.address)}<br>📞 <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a> · <a href="https://wa.me/${w}" target="_blank">💬 WhatsApp</a>${x.status=="done"?'<br><span class="mu">✔ Done</span>':""}</span><span>${x.status=="new"?`<button class="p" data-a="odone" data-i="${x.id}">Done</button> `:""}<button class="d" data-a="odel" data-i="${x.id}">${pend==x.id?"Sure?":"Delete"}</button></span></div>`}).join(""):'<p class="mu">No orders yet.</p>'}
+function reshow(){if(shop&&$("panel"))plist()}
+const A={
+ tab(i){const o=i=="o";$("cust").classList.toggle("hide",o);$("own").classList.toggle("hide",!o);$("tc").classList.toggle("on",!o);$("to").classList.toggle("on",o);fab()},
+ cat(i){cat=i;draw()},add(i){cart[i]=(cart[i]||0)+1;drawCart()},
+ chg(i,b){cart[i]=(cart[i]||0)+ +b.dataset.d;if(cart[i]<=0)delete cart[i];drawCart()},
+ gocart(){$("cartbox").scrollIntoView({behavior:"smooth"})},copy(i){navigator.clipboard.writeText(i).then(()=>toast("Link copied"))},
+ async order(){const n=$("cn").value.trim(),ph=$("cp").value.trim(),a=$("ca").value.trim();if(!items().length||!shop)return;if(!n||!ph||!a){toast("Please fill name, phone and address.");return}
+  const it=items().map(p=>({n:p.n,q:cart[p.id],p:p.p})),o={name:n,phone:ph,address:a,pay:$("cm").value,items:it,total:total(),t:Date.now(),status:"new"};
+  try{await addDoc(collection(db,"shops",SID,"orders"),o)}catch(e){toast("Order failed. Please try again.");return}
+  if(shop.cb&&shop.wa){const m=`🛍️ New Order - ${shop.name}\n`+it.map((x,i)=>`${i+1}. ${x.n} x ${x.q} = ₹${x.p*x.q}`).join("\n")+`\nTotal: ₹${o.total}\nName: ${n}\nPhone: ${ph}\nAddress: ${a}\nPayment: ${o.pay}`;
+   fetch("https://api.callmebot.com/whatsapp.php?phone="+String(shop.wa).replace(/\D/g,"")+"&text="+encodeURIComponent(m)+"&apikey="+encodeURIComponent(shop.cb),{mode:"no-cors"}).catch(()=>{})}
+  cart={};drawCart();["cn","cp","ca"].forEach(i=>$(i).value="");$("done").classList.remove("hide");$("done").scrollIntoView({behavior:"smooth"})},
+ async login(){try{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value)}catch(e){er(e)}},
+ async signup(){const p=$("pw").value;if(!pwOk(p)){toast("Password needs 8+ characters with a letter and a number.");return}
+  try{const c=await createUserWithEmailAndPassword(auth,$("em").value.trim(),p);await sendEmailVerification(c.user);toast("Verification email sent")}catch(e){er(e)}},
+ async forgot(){const e=$("em").value.trim();if(!e){toast("Enter your email first.");return}try{await sendPasswordResetEmail(auth,e);toast("Password reset email sent")}catch(x){er(x)}},
+ async resend(){try{await sendEmailVerification(auth.currentUser);toast("Email sent again")}catch(e){er(e)}},
+ async chk(){try{await auth.currentUser.reload();await auth.currentUser.getIdToken(true);user=auth.currentUser;view();if(!user.emailVerified)toast("Not verified yet.")}catch(e){er(e)}},
+ out(){filled=false;if(ou){ou();ou=null}ow=false;seen=null;O=[];orders();signOut(auth)},
+ okd(){$("done").classList.add("hide")},
+ async odone(i){try{await updateDoc(doc(db,"shops",SID,"orders",i),{status:"done"})}catch(e){er(e)}},
+ async odel(i){if(pend!=i){pend=i;orders();return}pend="";try{await deleteDoc(doc(db,"shops",SID,"orders",i))}catch(e){er(e)}},
+ async save(){if(!shop)return;const n=$("pn").value.trim(),p=parseFloat($("pp").value);if(!n||isNaN(p)){toast("Enter product name and price.");return}
+  const f=$("pf").files[0],im=f?await rsz(f,300):"",old=eid?P.find(x=>x.id==eid):null;
+  const o={n,p,c:$("pc").value.trim()||"Other",e:$("pe").value.trim()||"📦",img:im||(old&&old.img)||"",o:old?!!old.o:false,t:old?old.t||0:Date.now()};
+  try{await setDoc(eid?pr(eid):doc(collection(db,"shops",SID,"products")),o);A.cancel();toast("Saved")}catch(e){er(e)}},
+ edit(i){const p=P.find(x=>x.id==i);if(!p)return;eid=i;$("pn").value=p.n;$("pp").value=p.p;$("pc").value=p.c;$("pe").value=p.e||"";$("ph").textContent="✏️ Edit product (empty photo = keep current)";$("pb").textContent="Save changes";$("pcn").classList.remove("hide");$("pn").scrollIntoView({behavior:"smooth",block:"center"})},
+ cancel(){eid=null;["pn","pp","pc","pe","pf"].forEach(i=>$(i).value="");$("ph").textContent="➕ Add new product";$("pb").textContent="Add product";$("pcn").classList.add("hide")},
+ async stk(i){const p=P.find(x=>x.id==i);try{await updateDoc(pr(i),{o:!p.o})}catch(e){er(e)}},
+ async del(i){if(pend!=i){pend=i;plist();return}pend="";try{await deleteDoc(pr(i));delete cart[i]}catch(e){er(e)}},
+ async sets(){try{await updateDoc(doc(db,"shops",SID),{name:$("s1").value.trim()||shop.name,address:$("s2").value.trim(),phone:$("s3").value.trim(),wa:$("s4").value.trim(),upi:$("s6").value.trim(),cb:$("s7").value.trim()});toast("Saved")}catch(e){er(e)}},
+ async rml(){try{await updateDoc(doc(db,"shops",SID),{logo:""})}catch(e){er(e)}},
+ async mk(){const id=$("r1").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,""),nm=$("r2").value.trim(),em=$("r3").value.trim().toLowerCase();
+  if(!id||!nm||!em){toast("Shop id, name and owner email are required.");return}
+  try{await setDoc(doc(db,"shops",id),{name:nm,ownerEmail:em,address:$("r4").value.trim(),phone:$("r5").value.trim(),wa:$("r6").value.trim(),logo:""});
+   if($("r7").checked){const b=writeBatch(db);DP.forEach((x,i)=>b.set(doc(collection(db,"shops",id,"products")),{n:x[0],p:x[1],c:x[2],e:x[3],img:"",o:false,t:i}));await b.commit()}
+   ["r1","r2","r3","r4","r5","r6"].forEach(i=>$(i).value="");toast("Shop created. Use Copy link below.")}catch(e){er(e)}},
+ async dsh(i){if(pend!=i){pend=i;view();return}pend="";try{const s=await getDocs(collection(db,"shops",i,"products")),b=writeBatch(db);s.docs.forEach(d=>b.delete(d.ref));b.delete(doc(db,"shops",i));await b.commit();toast("Shop deleted")}catch(e){er(e)}}
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&A[b.dataset.a]){A[b.dataset.a](b.dataset.i,b);if(pend&&["del","dsh","odel"].indexOf(b.dataset.a)<0){pend="";plist()}}});
+$("q").addEventListener("input",draw);$("cm").addEventListener("change",upiShow);
+if(!FB.apiKey){$("sn").textContent="Setup needed";$("sa").textContent="Paste your Firebase config in index.html (see SETUP.txt)"}
+else{
+ const app=initializeApp(FB);auth=getAuth(app);db=getFirestore(app);
+ $("sl").addEventListener("change",async()=>{const f=$("sl").files[0];if(f)try{await updateDoc(doc(db,"shops",SID),{logo:await rsz(f,160)});toast("Logo saved")}catch(e){er(e)}});
+ onAuthStateChanged(auth,u=>{user=u;view()});
+ if(SID){
+  onSnapshot(doc(db,"shops",SID),s=>{shop=s.exists()?s.data():null;head();draw();view()},e=>er(e));
+  onSnapshot(collection(db,"shops",SID,"products"),s=>{P=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.t||0)-(b.t||0));draw()},e=>er(e));
+ }else{head();draw()}
+}
+</script>
+</body>
+</html>
